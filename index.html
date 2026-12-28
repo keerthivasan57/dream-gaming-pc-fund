@@ -1,0 +1,94 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#101827">
+<title>Dream Gaming PC Fund</title>
+<link rel="manifest" href="manifest.webmanifest">
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--muted:#9aabc2;--green:#31d28b;--line:#26364d}
+*{box-sizing:border-box}body{margin:0;background:linear-gradient(160deg,#101c31,#080d17 65%);font:16px system-ui,-apple-system,Segoe UI,sans-serif;color:#f3f7ff;min-height:100vh;padding:22px 14px}
+main{max-width:520px;margin:auto}.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}.tag{font-size:12px;color:#8ef0bd;border:1px solid #286849;border-radius:99px;padding:6px 10px}
+h1{font-size:25px;margin:0 0 5px}.sub{color:var(--muted);font-size:13px}
+.card{background:rgba(18,29,48,.96);border:1px solid var(--line);border-radius:22px;padding:20px;margin:14px 0;box-shadow:0 14px 40px #0004}
+.hero{background:radial-gradient(ellipse at 90% 0%,#174b45 0%,#14243a 45%,#121d30 100%);overflow:hidden}
+.kicker{color:#a8c5d8;font-size:12px;letter-spacing:1.5px;font-weight:700}.balance{font-size:38px;font-weight:800;margin:8px 0 2px;letter-spacing:-1px}.muted{color:var(--muted);font-size:13px}
+.track{height:13px;background:#26364d;border-radius:99px;overflow:hidden;margin:14px 0 8px}.fill{height:100%;width:0;background:linear-gradient(90deg,#20b978,#8bf0a9);border-radius:99px;transition:width .25s}
+.row{display:flex;justify-content:space-between;gap:12px;align-items:center}.remaining{font-size:23px;font-weight:750;margin-top:16px}
+label{display:block;font-size:13px;color:#c0cee0;margin:12px 0 6px}input{width:100%;padding:13px;border:1px solid #35465e;border-radius:12px;background:#0c1626;color:white;font-size:16px;outline:none}
+button{border:0;border-radius:12px;padding:13px 15px;font-size:15px;font-weight:700;cursor:pointer;background:var(--green);color:#062217}
+button.secondary{background:#26364d;color:#f3f7ff}button.danger{background:#492a36;color:#ffdce4}.actions{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+.milestone{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #26364d}.milestone:last-child{border:0}.done{color:#8ef0bd}.pending{color:#8799b1}
+.small{font-size:12px;color:var(--muted);line-height:1.5}.history{display:flex;justify-content:space-between;padding:8px 0;border-bottom:1px solid #26364d;font-size:14px}.history:last-child{border:0}
+.notice{background:#17283a;border-radius:12px;padding:12px;font-size:12px;color:#b8c9dd;line-height:1.5;margin-top:14px}
+#toast{min-height:20px;color:#8ef0bd;font-size:13px;margin-top:8px}
+@media(min-width:480px){body{padding-top:36px}}
+</style>
+</head>
+<body>
+<main>
+ <div class="top"><div><h1>Dream Gaming PC Fund</h1><div class="sub">Your goal. Your pace. Your PC. 🎮</div></div><span class="tag">SAVINGS GOAL</span></div>
+ <section class="card hero">
+  <div class="kicker">TOTAL SAVINGS</div>
+  <div class="balance" id="balance">₹0</div>
+  <div class="muted">of <span id="goalText">₹1,50,000</span> target</div>
+  <div class="track"><div class="fill" id="bar"></div></div>
+  <div class="row"><span class="muted">Progress</span><strong id="percent">0.0%</strong></div>
+  <div class="remaining" id="remaining">₹1,50,000</div>
+  <div class="muted">left to reach your dream PC</div>
+ </section>
+ <section class="card">
+  <h2 style="font-size:18px;margin:0">Update savings</h2>
+  <label for="amount">Amount (₹)</label><input id="amount" type="number" min="1" step="1" placeholder="e.g. 500">
+  <div class="actions"><button id="add">＋ Add money</button><button class="secondary" id="withdraw">Withdraw</button></div>
+  <div id="toast" role="status"></div>
+ </section>
+ <section class="card">
+  <h2 style="font-size:18px;margin:0 0 8px">Savings goal</h2>
+  <label for="goal">Change target (₹)</label><input id="goal" type="number" min="1" step="1" value="150000">
+  <button class="secondary" id="saveGoal" style="width:100%;margin-top:10px">Save target</button>
+  <p class="small">Your savings and target are saved on this device automatically.</p>
+ </section>
+ <section class="card">
+  <h2 style="font-size:18px;margin:0 0 8px">Milestones</h2><div id="milestones"></div>
+ </section>
+ <section class="card">
+  <div class="row"><h2 style="font-size:18px;margin:0">Recent activity</h2><button class="secondary" id="clearHistory" style="font-size:12px;padding:8px 10px">Clear history</button></div>
+  <div id="history" class="small" style="margin-top:10px">No transactions yet.</div>
+ </section>
+ <div class="notice">Tip: save a little whenever you receive pocket money. Keep this fund separate from money needed for college, travel, food and essentials. This tracker stores data locally in your browser; clearing browser data may erase it.</div>
+ <p class="small" style="text-align:center;margin:18px 0">Made for your next-level gaming setup ✨</p>
+</main>
+<script>
+const KEY='dreamGamingPcFund_v1';
+let data={balance:0,goal:150000,history:[]};
+try{const old=JSON.parse(localStorage.getItem(KEY)||'null');if(old&&typeof old==='object')data={...data,...old}}catch(e){}
+const fmt=n=>'₹'+Math.round(n).toLocaleString('en-IN');
+const $=id=>document.getElementById(id);
+function persist(){localStorage.setItem(KEY,JSON.stringify(data));render()}
+function render(){
+ const pct=Math.min(100,data.balance/data.goal*100);
+ $('balance').textContent=fmt(data.balance);$('goalText').textContent=fmt(data.goal);
+ $('percent').textContent=pct.toFixed(1)+'%';$('bar').style.width=pct+'%';
+ $('remaining').textContent=fmt(Math.max(0,data.goal-data.balance));$('goal').value=data.goal;
+ const levels=[15000,30000,50000,75000,100000,150000];
+ $('milestones').innerHTML=levels.map(v=>`<div class="milestone"><span>${data.balance>=v?'✓':'○'} &nbsp;${fmt(v)}</span><strong class="${data.balance>=v?'done':'pending'}">${data.balance>=v?'Completed':'Pending'}</strong></div>`).join('');
+ $('history').innerHTML=data.history.length?data.history.slice(0,12).map(x=>`<div class="history"><span>${x.type} · ${x.date}</span><strong style="color:${x.type==='Added'?'#8ef0bd':'#ffb5c2'}">${x.type==='Added'?'+':'−'}${fmt(x.amount)}</strong></div>`).join(''):'No transactions yet.';
+}
+function transact(type){
+ const n=Math.floor(Number($('amount').value));
+ if(!Number.isFinite(n)||n<=0){$('toast').textContent='Enter an amount greater than zero.';return}
+ if(type==='Withdraw'&&n>data.balance){$('toast').textContent='You cannot withdraw more than your current savings.';return}
+ data.balance+=type==='Added'?n:-n;
+ data.history.unshift({type,amount:n,date:new Date().toLocaleDateString('en-IN')});
+ $('amount').value='';$('toast').textContent=type==='Added'?'Savings added! Keep going.':'Withdrawal recorded.';persist();
+}
+$('add').addEventListener('click',()=>transact('Added'));
+$('withdraw').addEventListener('click',()=>transact('Withdraw'));
+$('saveGoal').addEventListener('click',()=>{const n=Math.floor(Number($('goal').value));if(!Number.isFinite(n)||n<=0){$('toast').textContent='Enter a valid target.';return}data.goal=n;$('toast').textContent='Target updated.';persist()});
+$('clearHistory').addEventListener('click',()=>{if(confirm('Clear transaction history? Your balance will not change.')){data.history=[];persist()}});
+render();
+if('serviceWorker' in navigator && location.protocol.startsWith('http')){window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}))}
+</script>
+</body></html>
